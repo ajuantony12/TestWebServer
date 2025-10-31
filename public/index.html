@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <title>Viser Auto-Tune Dashboard</title>
+  <style>
+    /* Inline all styles to avoid external dependencies */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      color: white;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 300;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+    
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    }
+    
+    .card-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 15px;
+      font-size: 20px;
+      color: white;
+      font-weight: bold;
+    }
+    
+    .status-icon { background: linear-gradient(135deg, #4CAF50, #45a049); }
+    .build-icon { background: linear-gradient(135deg, #2196F3, #1976D2); }
+    .patch-icon { background: linear-gradient(135deg, #FF9800, #F57C00); }
+    .test-icon { background: linear-gradient(135deg, #9C27B0, #7B1FA2); }
+    .logs-icon { background: linear-gradient(135deg, #607D8B, #455A64); }
+    .server-icon { background: linear-gradient(135deg, #E91E63, #C2185B); }
+    
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #333;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+      color: #555;
+    }
+    
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e1e1e1;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s ease;
+      background: #f8f9fa;
+    }
+    
+    .form-control:focus {
+      outline: none;
+      border-color: #667eea;
+      background: white;
+    }
+    
+    .btn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      width: 100%;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    .btn.loading {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, #f44336, #d32f2f);
+    }
+    
+    .btn-warning {
+      background: linear-gradient(135deg, #ff9800, #f57c00);
+    }
+    
+    .response {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 15px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-top: 15px;
+    }
+    
+    .response.success {
+      background: #d4edda;
+      border-color: #c3e6cb;
+      color: #155724;
+    }
+    
+    .response.error {
+      background: #f8d7da;
+      border-color: #f5c6cb;
+      color: #721c24;
+    }
+    
+    .status-indicator {
+      text-align: center;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      margin-bottom: 15px;
+      font-weight: 500;
+    }
+    
+    .status-indicator.online {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status-indicator.offline {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .file-upload-area {
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .file-upload-area:hover {
+      border-color: #667eea;
+      background: #f8f9ff;
+    }
+    
+    .file-info {
+      margin-top: 5px;
+      font-size: 12px;
+      color: #666;
+    }
+    
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #333;
+      color: white;
+      padding: 15px 20px;
+      border-radius: 8px;
+      z-index: 1000;
+      transform: translateX(400px);
+      transition: transform 0.3s ease;
+      max-width: 300px;
+    }
+    
+    .toast.show {
+      transform: translateX(0);
+    }
+    
+    .toast.success { background: #4CAF50; }
+    .toast.error { background: #f44336; }
+    
+    @media (max-width: 768px) {
+      .container {
+        padding: 10px;
+      }
+      
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+    }
+    
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
+      border-top-color: transparent;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔧 Viser Auto-Tune Dashboard</h1>
+      <p>Workflow Management System</p>
+    </div>
+
+    <div class="dashboard">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon server-icon">🌐</div>
+          <h3 class="card-title">Server Configuration</h3>
+        </div>
+        
+        <div class="form-group">
+          <label for="serverUrl">🔗 Server URL</label>
+          <input type="text" id="serverUrl" class="form-control" 
+                 placeholder="http://192.168.1.100:3000" value="">
+          <div class="file-info">
+            <strong>Internet Access Examples:</strong><br>
+            • Local network: http://192.168.1.100:3000<br>
+            • External server: http://YOUR_PUBLIC_IP:3000<br>
+            • Always use HTTP (not HTTPS) for compatibility
+          </div>
+        </div>
+        
+        <button class="btn" id="connectBtn">
+          Connect to Server
+        </button>
+        
+        <div class="status-indicator" id="connectionStatus">
+          ❓ Not Connected
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon status-icon">💓</div>
+          <h3 class="card-title">Server Status</h3>
+        </div>
+        
+        <button class="btn" id="refreshStatusBtn">
+          🔄 Refresh Status
+        </button>
+        
+        <div class="response" id="statusResponse">Click "Refresh Status" to check server</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon build-icon">🔨</div>
+          <h3 class="card-title">Build Workflow</h3>
+        </div>
+        
+        <form id="buildForm">
+          <div class="form-group">
+            <label for="buildBranch">🌿 Branch</label>
+            <input type="text" id="buildBranch" name="branch" class="form-control" 
+                   value="main" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="buildRecfg">⚙️ Reconfigure</label>
+            <select id="buildRecfg" name="recfgReq" class="form-control" required>
+              <option value="true">Yes - Reconfigure</option>
+              <option value="false">No - Use existing</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="buildConfig">📊 Configuration</label>
+            <input type="number" id="buildConfig" name="config" class="form-control" 
+                   value="5" required>
+          </div>
+          
+          <button type="submit" class="btn">
+            ▶️ Start Build
+          </button>
+        </form>
+        
+        <div class="response" id="buildResponse"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon test-icon">🧪</div>
+          <h3 class="card-title">Test Workflow</h3>
+        </div>
+        
+        <form id="testForm">
+          <div class="form-group">
+            <label for="testBranch">🌿 Branch</label>
+            <input type="text" id="testBranch" name="branch" class="form-control" 
+                   value="main" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="testConfig">📊 Current Config</label>
+            <input type="number" id="testConfig" name="currentCfg" class="form-control" 
+                   value="1" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="testExpected">🎯 Expected Value</label>
+            <input type="number" id="testExpected" name="expected" class="form-control" 
+                   value="4000" required>
+          </div>
+          
+          <div class="form-group">
+            <label>📁 Log File (Optional)</label>
+            <div class="file-upload-area" id="fileUploadArea">
+              📤 Click to select log file
+              <div class="file-info" id="fileInfo">Supported: .log, .txt files</div>
+            </div>
+            <input type="file" id="logFileInput" name="logfile" accept=".log,.txt" style="display: none;">
+          </div>
+          
+          <button type="submit" class="btn">
+            ▶️ Start Test
+          </button>
+        </form>
+        
+        <div class="response" id="testResponse"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon patch-icon">🔧</div>
+          <h3 class="card-title">Patcher Workflow</h3>
+        </div>
+        
+        <form id="patcherForm">
+          <div class="form-group">
+            <label for="patchBranch">🌿 Branch</label>
+            <input type="text" id="patchBranch" name="branch" class="form-control" 
+                   value="main" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="patchConfig">📊 Configuration</label>
+            <input type="number" id="patchConfig" name="config" class="form-control" 
+                   value="5" required>
+          </div>
+          
+          <button type="submit" class="btn">
+            ▶️ Start Patcher
+          </button>
+        </form>
+        
+        <div class="response" id="patcherResponse"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon logs-icon">📋</div>
+          <h3 class="card-title">Execution Logs</h3>
+        </div>
+        
+        <button class="btn" id="loadLogsBtn">
+          📂 Load Recent Logs
+        </button>
+        
+        <div class="response" id="logsResponse"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon logs-icon">🗑️</div>
+          <h3 class="card-title">File Management</h3>
+        </div>
+        
+        <button class="btn btn-danger" id="clearLogsBtn" style="margin-bottom: 10px;">
+          🗑️ Clear All Logs
+        </button>
+        
+        <button class="btn btn-warning" id="clearTestFilesBtn">
+          📄 Clear Test Files
+        </button>
+        
+        <div class="response" id="clearResponse"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Prevent any external script injection
+    (function() {
+      'use strict';
+      
+      // Block all external scripts and trackers
+      window.dataLayer = undefined;
+      window.gtag = function() { return false; };
+      window._gaq = undefined;
+      window.ga = function() { return false; };
+      
+      // Override console to prevent external script errors
+      const originalConsoleError = console.error;
+      console.error = function(...args) {
+        const message = args.join(' ');
+        if (message.includes('rokt') || message.includes('apps.rokt.com')) {
+          return; // Suppress Rokt errors
+        }
+        return originalConsoleError.apply(console, args);
+      };
+      
+      // Block fetch requests to tracking domains
+      const originalFetch = window.fetch;
+      window.fetch = function(url, options) {
+        if (typeof url === 'string') {
+          const blockedDomains = ['rokt.com', 'roktinternal.com', 'google-analytics.com', 'googletagmanager.com'];
+          if (blockedDomains.some(domain => url.includes(domain))) {
+            return Promise.reject(new Error('Blocked by security policy'));
+          }
+        }
+        return originalFetch.apply(this, arguments);
+      };
+    })();
+
+    // Application variables
+    let apiBase = '';
+    let isLoading = false;
+    let isConnected = false;
+
+    // Initialize application for internet access
+    document.addEventListener('DOMContentLoaded', function() {
+      // Auto-detect server URL but don't auto-connect for security
+      let currentUrl = window.location.origin;
+      
+      // Always force HTTP for internet compatibility
+      currentUrl = currentUrl.replace('https:', 'http:');
+      
+      // Set default URL but don't auto-connect
+      document.getElementById('serverUrl').value = currentUrl;
+      
+      // Show instructions for external access
+      if (currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1')) {
+        showToast('For external access, replace localhost with server IP', 'success');
+      }
+      
+      setupEventListeners();
+      
+      console.log('Viser Dashboard initialized');
+      console.log('Ready for server configuration');
+    });
+
+    // Setup event listeners
+    function setupEventListeners() {
+      document.getElementById('connectBtn').addEventListener('click', updateServerConfig);
+      document.getElementById('refreshStatusBtn').addEventListener('click', checkServerStatus);
+      document.getElementById('loadLogsBtn').addEventListener('click', loadLogs);
+      document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+      document.getElementById('clearTestFilesBtn').addEventListener('click', clearTestFiles);
+      
+      // File upload
+      document.getElementById('fileUploadArea').addEventListener('click', function() {
+        document.getElementById('logFileInput').click();
+      });
+      document.getElementById('logFileInput').addEventListener('change', updateFileInfo);
+      
+      // Form submissions
+      document.getElementById('buildForm').addEventListener('submit', handleBuildForm);
+      document.getElementById('testForm').addEventListener('submit', handleTestForm);
+      document.getElementById('patcherForm').addEventListener('submit', handlePatcherForm);
+    }
+
+    // Toast notifications
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => {
+        toast.className = 'toast';
+      }, 3000);
+    }
+
+    // Update server configuration for internet access
+    function updateServerConfig() {
+      let serverUrl = document.getElementById('serverUrl').value.trim();
+      const statusEl = document.getElementById('connectionStatus');
+      
+      if (!serverUrl) {
+        statusEl.innerHTML = '❌ Enter Server URL';
+        statusEl.className = 'status-indicator offline';
+        return;
+      }
+      
+      // Clean and normalize the URL
+      serverUrl = serverUrl.replace(/\s+/g, ''); // Remove any whitespace
+      
+      // Force HTTP protocol for internet access
+      if (serverUrl.startsWith('https://')) {
+        serverUrl = serverUrl.replace('https://', 'http://');
+        showToast('Switched to HTTP for better compatibility', 'success');
+      }
+      
+      // Add http:// if no protocol specified
+      if (!serverUrl.startsWith('http://') && !serverUrl.startsWith('https://')) {
+        serverUrl = 'http://' + serverUrl;
+      }
+      
+      // Ensure port is specified for internet access
+      if (!serverUrl.match(/:(\d+)$/)) {
+        serverUrl += ':3000';
+      }
+      
+      // Update the input field
+      document.getElementById('serverUrl').value = serverUrl;
+      
+      // Remove trailing slash
+      apiBase = serverUrl.replace(/\/$/, '');
+      
+      console.log(`Configured API base URL: ${apiBase}`);
+      checkServerStatus();
+    }
+
+    // Check server status with internet-optimized settings
+    async function checkServerStatus() {
+      const statusEl = document.getElementById('connectionStatus');
+      const responseEl = document.getElementById('statusResponse');
+      
+      try {
+        statusEl.innerHTML = '🔄 Connecting...';
+        statusEl.className = 'status-indicator';
+        
+        console.log(`Testing connection to: ${apiBase}`);
+        
+        // FIX: Explicitly ensure the URL for fetch uses HTTP to prevent ERR_SSL_PROTOCOL_ERROR
+        let fetchUrl = apiBase + '/';
+        if (fetchUrl.startsWith('https://')) {
+          fetchUrl = fetchUrl.replace('https://', 'http://');
+        }
+
+        // Use a more robust fetch configuration for internet access
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+        
+        const response = await fetch(fetchUrl, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-cache',
+          credentials: 'omit',
+          redirect: 'follow',
+          referrerPolicy: 'no-referrer',
+          signal: controller.signal,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'User-Agent': 'Viser-Dashboard/1.0',
+            'Cache-Control': 'no-cache'
+          }
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        
+        statusEl.innerHTML = '✅ Connected';
+        statusEl.className = 'status-indicator online';
+        responseEl.textContent = JSON.stringify(data, null, 2);
+        responseEl.className = 'response success';
+        isConnected = true;
+        
+        console.log('Successfully connected to server');
+        showToast('Connected to server successfully!');
+        
+      } catch (error) {
+        statusEl.innerHTML = '❌ Connection Failed';
+        statusEl.className = 'status-indicator offline';
+        
+        let errorMessage = `Connection Error: ${error.message}`;
+        
+        if (error.name === 'AbortError') {
+          errorMessage = 'Connection timeout (10 seconds)';
+        }
+        
+        responseEl.textContent = `${errorMessage}
+
+Troubleshooting for Internet Access:
+1. Verify server is running: npm start
+2. Check server URL format: http://IP:3000
+3. Example: http://192.168.1.100:3000
+4. For external access, use public IP
+5. Check firewall allows port 3000
+6. Test server locally first
+7. Ensure CORS is enabled on server`;
+        
+        responseEl.className = 'response error';
+        isConnected = false;
+        
+        console.error('Connection failed:', error);
+        showToast(`Connection failed: ${error.message}`, 'error');
+      }
+    }
+
+    // File upload handling
+    function updateFileInfo() {
+      const fileInput = document.getElementById('logFileInput');
+      const fileInfo = document.getElementById('fileInfo');
+      
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        fileInfo.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      } else {
+        fileInfo.textContent = 'Supported: .log, .txt files';
+      }
+    }
+
+    // Generic API request handler for internet access
+    async function makeRequest(endpoint, options = {}) {
+      if (!isConnected && endpoint !== '/') {
+        showToast('Not connected to server!', 'error');
+        throw new Error('Not connected to server');
+      }
+      
+      const defaultOptions = {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-cache',
+        credentials: 'omit',
+        redirect: 'follow',
+        referrerPolicy: 'no-referrer',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'Viser-Dashboard/1.0'
+        }
+      };
+      
+      // Merge options with defaults
+      const requestOptions = { ...defaultOptions, ...options };
+      
+      // Merge headers properly
+      if (options.headers) {
+        requestOptions.headers = { ...defaultOptions.headers, ...options.headers };
+      }
+      
+      console.log(`Making ${requestOptions.method} request to: ${apiBase + endpoint}`);
+      
+      // FIX: Ensure the request URL is explicitly HTTP
+      let requestUrl = apiBase + endpoint;
+      if (requestUrl.startsWith('https://')) {
+          requestUrl = requestUrl.replace('https://', 'http://');
+      }
+
+      const response = await fetch(requestUrl, requestOptions);
+      
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => 'Unknown error');
+        throw new Error(`HTTP ${response.status}: ${response.statusText} - ${errorText}`);
+      }
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        return response.json();
+      } else {
+        return { success: true, message: await response.text() };
+      }
+    }
+
+    // Form handlers
+    async function handleBuildForm(e) {
+      e.preventDefault();
+      await handleFormSubmit('buildForm', '/workflow/build', 'buildResponse');
+    }
+
+    async function handleTestForm(e) {
+      e.preventDefault();
+      const form = document.getElementById('testForm');
+      const responseEl = document.getElementById('testResponse');
+      
+      try {
+        const formData = new FormData(form);
+        const fileInput = document.getElementById('logFileInput');
+        if (fileInput.files.length > 0) {
+          formData.append('logfile', fileInput.files[0]);
+        }
+        
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="spinner"></span>Processing...';
+        submitBtn.disabled = true;
+        
+        const data = await makeRequest('/workflow/test', {
+          method: 'POST',
+          body: formData,
+          // Headers must be omitted when using FormData for file uploads, 
+          // but we ensure the protocol is correct inside makeRequest
+          headers: {}
+        });
+        
+        responseEl.textContent = JSON.stringify(data, null, 2);
+        responseEl.className = 'response success';
+        showToast('Test workflow completed!');
+        
+      } catch (error) {
+        responseEl.textContent = `Error: ${error.message}`;
+        responseEl.className = 'response error';
+        showToast('Test workflow failed!', 'error');
+      } finally {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        submitBtn.innerHTML = '▶️ Start Test';
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function handlePatcherForm(e) {
+      e.preventDefault();
+      await handleFormSubmit('patcherForm', '/workflow/patcher', 'patcherResponse');
+    }
+
+    // Generic form submission handler
+    async function handleFormSubmit(formId, endpoint, responseId) {
+      const form = document.getElementById(formId);
+      const responseEl = document.getElementById(responseId);
+      const submitBtn = form.querySelector('button[type="submit"]');
+      
+      try {
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="spinner"></span>Processing...';
+        submitBtn.disabled = true;
+        
+        const formData = new FormData(form);
+        const payload = {};
+        for (let [key, value] of formData.entries()) {
+          payload[key] = value;
+        }
+        
+        const data = await makeRequest(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        responseEl.textContent = JSON.stringify(data, null, 2);
+        responseEl.className = 'response success';
+        showToast('Operation completed successfully!');
+        
+      } catch (error) {
+        responseEl.textContent = `Error: ${error.message}`;
+        responseEl.className = 'response error';
+        showToast('Operation failed!', 'error');
+      } finally {
+        submitBtn.innerHTML = submitBtn.innerHTML.replace('<span class="spinner"></span>Processing...', '▶️ Start');
+        submitBtn.disabled = false;
+      }
+    }
+
+    // Load logs
+    async function loadLogs() {
+      const responseEl = document.getElementById('logsResponse');
+      try {
+        responseEl.textContent = 'Loading logs...';
+        const data = await makeRequest('/logs');
+        responseEl.textContent = JSON.stringify(data, null, 2);
+        responseEl.className = 'response success';
+      } catch (error) {
+        responseEl.textContent = `Error: ${error.message}`;
+        responseEl.className = 'response error';
+      }
+    }
+
+    // Clear functions
+    async function clearLogs() {
+      if (!confirm('Clear all logs?')) return;
+      
+      const responseEl = document.getElementById('clearResponse');
+      try {
+        const data = await makeRequest('/logs', { method: 'DELETE' });
+        responseEl.textContent = JSON.stringify(data, null, 2);
+        responseEl.className = 'response success';
+        showToast('Logs cleared successfully!');
+      } catch (error) {
+        responseEl.textContent = `Error: ${error.message}`;
+        responseEl.className = 'response error';
+        showToast('Failed to clear logs!', 'error');
+      }
+    }
+
+    async function clearTestFiles() {
+      if (!confirm('Clear all test files?')) return;
+      
+      const responseEl = document.getElementById('clearResponse');
+      try {
+        const data = await makeRequest('/test-files', { method: 'DELETE' });
+        responseEl.textContent = JSON.stringify(data, null, 2);
+        responseEl.className = 'response success';
+        showToast('Test files cleared successfully!');
+      } catch (error) {
+        responseEl.textContent = `Error: ${error.message}`;
+        responseEl.className = 'response error';
+        showToast('Failed to clear test files!', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
